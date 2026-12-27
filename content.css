@@ -1,0 +1,45 @@
+/* Same size and spacing as Gmail's own toolbar icons. */
+.bump-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 12px;
+  color: #444746;
+  cursor: pointer;
+  outline: none;
+}
+
+/* In a row's hover icons, Gmail spaces them 10px apart. */
+.bump-btn.bump-row {
+  margin: 0 10px;
+}
+
+/* The grey circle behind the icon on hover. */
+.bump-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+
+.bump-btn:hover::before,
+.bump-btn:focus-visible::before {
+  background: rgba(68, 71, 70, 0.08);
+}
+
+.bump-toast {
+  position: fixed;
+  left: 24px;
+  bottom: 96px; /* above Gmail's own message, which is at 24px */
+  z-index: 10000;
+  max-width: 420px;
+  padding: 14px 20px;
+  border-radius: 4px;
+  background: #323232;
+  color: #fff;
+  font: 14px/1.4 Roboto, Arial, sans-serif;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
