@@ -13,6 +13,8 @@ The button is right after Snooze, in two places:
 
 ## Install
 
+If you use Claude Code, open it in this folder and say **Read SETUP.md and set this up for me.** It walks you through it. By hand:
+
 1. On this page, press **Code**, then **Download ZIP**. Unzip it into a folder that will stay where it is. Chrome reads the extension from there every time it starts.
 2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the folder that has `manifest.json` in it.
