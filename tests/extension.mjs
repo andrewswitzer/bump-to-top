@@ -5,7 +5,7 @@
 // the two warnings. Never touches the real Gmail.
 // Usage, from the project folder: node tests/extension.mjs
 import { spawn } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -17,6 +17,7 @@ const project = join(dirname(fileURLToPath(import.meta.url)), '..');
 // A copy of the extension that runs on the stand-in page instead of Gmail
 const ext = mkdtempSync(join(tmpdir(), 'bump-copy-'));
 for (const f of ['manifest.json', 'content.js', 'content.css', 'page.js', 'report.html', 'report.js']) copyFileSync(join(project, f), join(ext, f));
+cpSync(join(project, 'icons'), join(ext, 'icons'), { recursive: true });
 writeFileSync(join(ext, 'manifest.json'), readFileSync(join(ext, 'manifest.json'), 'utf8').replaceAll('https://mail.google.com/*', 'http://127.0.0.1:8798/*'));
 const PAGE_PORT = 8798, DEBUG_PORT = 9341;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
