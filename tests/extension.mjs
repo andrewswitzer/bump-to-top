@@ -111,7 +111,15 @@ try {
   const toast = () => js(`[...document.querySelectorAll('.bump-toast')].map(t => t.textContent).join(' | ')`);
   const waitReceived = async (count, ms) => { const s = Date.now(); while (received.length < count && Date.now() - s < ms) await sleep(100); };
 
-  await sleep(1500);
+  // A slow computer can open the page before the browser has the extension
+  // ready, and then its scripts never start in that page: load it again.
+  const started = `document.documentElement.getAttribute('data-bump-quick') === 'ready' && document.querySelectorAll('.bump-btn').length > 0`;
+  for (let i = 0; i < 10; i++) {
+    await sleep(1500);
+    if (await js(started)) break;
+    console.log(`not started yet: ${await js(`location.href + ', ' + document.readyState + ', ' + document.title`)}`);
+    await cdp('Page.reload');
+  }
   check(await js(`document.documentElement.getAttribute('data-bump-quick')`) === 'ready', 'page.js runs in the page (data-bump-quick is set)');
   check(await js(`document.querySelectorAll('.bump-btn').length`) === 2, 'content.js put a Bump button after both Snooze buttons (toolbar and row)');
 
