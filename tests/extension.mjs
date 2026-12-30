@@ -28,26 +28,37 @@ const page = `<!doctype html><html><head><title>Stand-in Gmail</title><style>
   ul { list-style: none; display: flex; } [hidden] { display: none !important; }
 </style></head><body>
 <div id="toolbar"><div role="button" data-tooltip="Snooze" aria-label="Snooze" id="snooze"></div></div>
-<table><tr class="zA"><td><ul class="bqY"><li class="bqX brv" data-tooltip="Snooze" id="rowsnooze"></li></ul></td></tr></table>
+<div role="button" data-tooltip="Refresh" id="refresh"></div>
+<div class="ae4"><table id="list"><tbody>
+<tr class="zA"><td>Newest <span data-legacy-thread-id="t1"></span></td></tr>
+<tr class="zA"><td>Newer <span data-legacy-thread-id="t2"></span></td></tr>
+<tr class="zA"><td>Oldest <div role="checkbox" aria-checked="false" id="tick"></div><span data-legacy-thread-id="t3"></span><ul class="bqY"><li class="bqX brv" data-tooltip="Snooze" id="rowsnooze"></li></ul></td></tr>
+</tbody></table></div>
 <div role="menu" id="menu" hidden><div role="menuitem" id="pick"><div>Pick date &amp; time</div></div></div>
 <div role="dialog" id="dialog" hidden><div>Pick date &amp; time</div>
   <input aria-label="Date" value="Dec 9, 2026"><input aria-label="Time" value="8:00 AM">
   <button>Cancel</button><button id="save">Save</button></div>
 <script>
-  window.sendDelay = 500; window.format = 'gmail';
-  for (const b of [snooze, rowsnooze]) b.addEventListener('click', () => { menu.hidden = false; });
+  window.sendDelay = 500; window.format = 'gmail'; window.hold = false;
+  // Like Gmail, takes a snoozed row away at once, and puts it back on top when the snooze ends
+  const row = document.querySelector('[data-legacy-thread-id=t3]').closest('tr'), rows = row.parentElement;
+  refresh.addEventListener('click', () => { window.held?.(); window.held = null; });
+  for (const b of [snooze, rowsnooze]) b.addEventListener('click', () => { menu.hidden = false; window.moves = b === rowsnooze || tick.ariaChecked === 'true'; });
   pick.addEventListener('click', () => { menu.hidden = true; dialog.hidden = false; });
   save.addEventListener('click', () => {
     const d = new Date(dialog.querySelector('[aria-label=Date]').value);
     const [, h, m, ap] = dialog.querySelector('[aria-label=Time]').value.match(/(\\d+):(\\d+) (AM|PM)/);
     d.setHours((+h % 12) + (ap === 'PM' ? 12 : 0), +m, 0, 0);
     dialog.hidden = true;
+    const mine = window.moves; if (mine) row.remove();
     const ms = d.getTime();
     const parts = '[' + d.getFullYear() + ',' + (d.getMonth() + 1) + ',' + d.getDate() + ',[' + d.getHours() + ',' + d.getMinutes() + ',' + d.getSeconds() + ']';
     const body = window.format === 'gmail'
       ? '[null,[[[4,["thread-f:1",[null,[["msg-f:1","",null,' + (ms / 1000) + ',3,2,null,1,null,' + parts + ',null,null,' + ms + '],1]]]]]]]'
       : '{"snoozeUntil":"' + d.toISOString() + '"}';
-    setTimeout(() => { const x = new XMLHttpRequest(); x.open('POST', '/sync/u/0/i/s?c=1'); x.send(body); }, window.sendDelay);
+    const send = () => { const x = new XMLHttpRequest(); x.open('POST', '/sync/u/0/i/s?c=1'); x.send(body);
+      if (mine) x.onload = () => setTimeout(() => rows.prepend(row), Number(x.responseText) - Date.now()); };
+    if (window.hold) window.held = send; else setTimeout(send, window.sendDelay);
   });
 </script></body></html>`;
 
@@ -56,7 +67,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST') {
     let body = '';
     req.on('data', (c) => { body += c; });
-    req.on('end', () => { received.push({ at: Date.now(), body }); res.end('ok'); });
+    req.on('end', () => { received.push({ at: Date.now(), body }); res.end(String(Number(body.match(/"",null,(\d+),3,2/)?.[1] || 0) * 1000)); });
     return;
   }
   res.setHeader('Content-Type', 'text/html');
@@ -120,11 +131,13 @@ try {
   const b = received[1] && ahead(received[1]);
   check(b !== null && b > 1.5 && b < 4.5, `row bump held back 8s: still ends ${b?.toFixed(1)}s after it arrives`);
 
+  await sleep(5000); // until B's thread is back
+
   // C: two bumps in a row, the second while the first is still waiting to go out
   await js('window.sendDelay = 2000');
   await clickBump(0);
   await sleep(600);
-  await clickBump(1);
+  await clickBump(0);
   await waitReceived(4, 10000);
   const c = received.slice(2, 4).map(ahead);
   check(c.length === 2 && c.every((x) => x !== null && x > 1.5 && x < 4.5), `two bumps in a row: both end soon after they arrive (${c.map((x) => x?.toFixed(1)).join('s, ')}s)`);
@@ -150,7 +163,29 @@ try {
   check(!(await toast()), 'no message yet 5 seconds in, while Gmail may still be holding it');
   await sleep(26500);
   const e = await toast();
-  check(/plain snooze/.test(e) && /Gmail may have changed/.test(e), `if Gmail changes its request, it says so: "${e}"`);
+  check(/slow to send/.test(e) && /Gmail may have changed/.test(e), `if Gmail changes its request, it says so: "${e}"`);
+
+  // F: Gmail holds the snooze until something makes it sync, as it does in a tab that just opened
+  await js(`window.format = 'gmail'; window.hold = true; document.querySelectorAll('.bump-toast').forEach(t => t.remove())`);
+  const before = received.length;
+  await clickBump(0);
+  await waitReceived(before + 1, 8000);
+  const f = received[before] && ahead(received[before]);
+  check(f !== null && f > 1.5 && f < 4.5, `held until a sync: Refresh sends it, ending ${f?.toFixed(1)}s after it arrives`);
+  await js(`window.hold = false`);
+  await sleep(1000);
+
+  // G: the thread looks like it's on top straight away, and is there once, for good, after
+  const top = `(() => { const seen = [...document.querySelectorAll('tr')].filter(r => getComputedStyle(r).visibility !== 'hidden').sort((a, b) => a.getBoundingClientRect().y - b.getBoundingClientRect().y).map(r => r.textContent.trim().split(' ')[0]); return seen.join(); })()`;
+  for (const [nth, how] of [[1, 'row'], [0, 'toolbar, ticked']]) {
+    await js(`document.querySelector('[data-legacy-thread-id=t3]').closest('tbody').append(document.querySelector('[data-legacy-thread-id=t3]').closest('tr')); tick.setAttribute('aria-checked', '${nth === 0}')`);
+    const now = await js(`(async () => { document.querySelectorAll('.bump-btn')[${nth}].click(); await new Promise(requestAnimationFrame); return ${top}; })()`);
+    check(now === 'Oldest,Newest,Newer', `${how}: on top one frame after the click (${now})`);
+    const orders = new Set(), real = `!!document.querySelector('.bump-preview')`;
+    for (let i = 0; i < 80 && await js(real); i++) { orders.add(await js(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(${top}))))`)); await sleep(80); }
+    check([...orders].join(' then ') === 'Oldest,Newest,Newer', `${how}: and the list never changes until the real one is back (${[...orders].join(' then ')})`);
+    check(!(await js(real)) && await js(top) === 'Oldest,Newest,Newer' && !(await toast()), `${how}: then the real thread takes its place ${await toast()}`);
+  }
 
   ws.close();
 } finally {

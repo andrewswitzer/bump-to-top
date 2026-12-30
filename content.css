@@ -43,3 +43,21 @@
   font: 14px/1.4 Roboto, Arial, sans-serif;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
+
+/* While Bump presses Snooze's menu and date box, they stay out of sight. */
+html[data-bump-busy] [role="menu"],
+html[data-bump-busy] [role="dialog"],
+html[data-bump-busy] .uW2Fw-JD {
+  opacity: 0 !important;
+}
+
+/* The still picture of a bumped thread, at the top until the real one is. */
+.bump-preview {
+  pointer-events: none;
+}
+
+/* The real row meanwhile. It keeps its size, for Gmail's sake. */
+tr[data-bump-moving] {
+  position: absolute !important;
+  visibility: hidden !important;
+}

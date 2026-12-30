@@ -1,6 +1,6 @@
 # Bump to Top, for Gmail
 
-A Chrome extension that adds a **Bump to top** button to Gmail. Click it, and an old thread goes back to the top of your inbox in about 5 seconds.
+A Chrome extension that adds a **Bump to top** button to Gmail. Click it, and an old thread is back at the top of your inbox.
 
 ![Gmail's toolbar, with the Bump button right after Snooze](images/toolbar.png)
 
@@ -30,9 +30,13 @@ The extension runs only on `mail.google.com`. It has no server, collects nothing
 
 Gmail has no "move to top". It does have snooze: when a snooze ends, the thread comes back to the top of the inbox, tagged "Snoozed".
 
-So Bump clicks through Gmail's own Snooze, then Pick date & time, for you (`content.js`). You see the menu and the date box flash for a moment.
+So Bump clicks through Gmail's own Snooze, then Pick date & time, for you (`content.js`), and keeps the menu and the date box out of sight while it does.
 
 That box takes whole minutes only. The request Gmail then sends carries the time to the second, so `page.js` finds the time Bump picked in that request and changes it to 3 seconds from now. Gmail's server needs 1.5 to 2 seconds to take in a snooze, and drops one that has already ended by then.
+
+All that takes 4 or 5 seconds. Until then, a still picture of the thread stands at the top of the inbox's first page, so the bump looks instant. You can't click the picture. The real thread takes its place when Gmail brings it back.
+
+Gmail sometimes holds a snooze for a minute or more before sending it, mostly in a tab that just opened. If it hasn't gone out after a second, Bump clicks Gmail's Refresh button, which makes Gmail send it.
 
 If Gmail changes that request and the time can't be found, `page.js` changes nothing. Bump is then a plain snooze, the thread comes back within 30 to 90 seconds, and a message says so.
 
