@@ -4,7 +4,7 @@ A Chrome extension that adds a **Bump to top** button to Gmail. Click it, and an
 
 ![Gmail's toolbar, with the Bump button right after Snooze](images/toolbar.png)
 
-This is an independent project. Google did not make it and is not responsible for it.
+This is an independent project. Google did not make it and is not responsible for it. Gmail is a trademark of Google LLC.
 
 The button is right after Snooze, in two places:
 
@@ -24,7 +24,7 @@ To update, replace the files in that folder, click the reload arrow on the exten
 
 ## Privacy
 
-The extension runs only on `mail.google.com`. It has no server, collects nothing, and sends nothing anywhere. The only thing it changes is the time in the snooze that Gmail itself sends to Google when you click Bump.
+The extension runs only on `mail.google.com`. It has no server, collects nothing, and sends nothing anywhere. The only thing it changes is the time in the snooze that Gmail itself sends to Google when you click Bump. The full policy is in [PRIVACY.md](PRIVACY.md).
 
 ## How it works
 
@@ -45,6 +45,10 @@ If Gmail changes that request and the time can't be found, `page.js` changes not
 ## Test
 
 `node tests/extension.mjs` (Node 22 or newer) loads the extension in a throwaway headless Edge, on a stand-in Gmail page, and checks the snooze time each kind of bump sends. It never touches the real Gmail. To use another Chromium browser, add its path to the command. Chrome itself no longer loads an extension from the command line.
+
+## Package for the Chrome Web Store
+
+`git archive --format=zip -o bump-to-top-store.zip HEAD manifest.json content.js content.css page.js report.html report.js icons LICENSE`
 
 ## Reporting a problem
 
