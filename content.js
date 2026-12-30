@@ -4,6 +4,9 @@
 // top of the inbox when its snooze ends. So the Bump button snoozes the
 // thread through Gmail's own "Pick date & time" snooze, and page.js cuts the
 // snooze down to about 3 seconds as Gmail sends it to its server.
+//
+// That takes 4 or 5 seconds in all. Meanwhile, a still picture of the thread
+// stands at the top of the inbox, so the bump looks instant.
 
 // The box only takes whole minutes, so this picks the next whole minute at
 // least this far ahead. If page.js can't shorten it, that's when the thread
@@ -94,15 +97,20 @@ async function bump(snooze) {
     return;
   }
   busy = true;
+  html.setAttribute('data-bump-busy', ''); // hides the menu and the box (content.css)
+  let preview;
   const id = Math.random().toString(36).slice(2, 10);
   const ask = `data-bump-ask-${id}`;
   const done = `data-bump-done-${id}`;
   let when;
   try {
+    const rows = rowsOf(snooze); // before the click, which can untick them
     click(snooze);
+    preview = showPreview(rows);
     const pick = await waitFor(
       () => visibleWithText('Pick date & time').find((el) => !el.closest('[role="dialog"]')),
-      'the "Pick date & time" option in the Snooze menu'
+      'the "Pick date & time" option in the Snooze menu',
+      8000 // Gmail can still be loading its menu
     );
     click(pick.closest('[role="menuitem"]') || pick);
 
@@ -128,24 +136,126 @@ async function bump(snooze) {
     await waitFor(() => !isVisible(dialog), 'the box closing after Save');
   } catch (err) {
     html.removeAttribute(ask);
+    preview?.remove();
     toast(`Bump didn't work: ${err.message}.`);
     return;
   } finally {
+    html.removeAttribute('data-bump-busy');
     busy = false; // the next bump can start while this one goes out
   }
 
-  // Gmail usually sends the snooze within a second or two, but it can hold
-  // it behind its other requests for longer. Past 30 seconds, nothing is
-  // touched, so a snooze of your own never is.
   const running = html.hasAttribute('data-bump-quick');
-  const quick = running && await waitFor(() => html.getAttribute(done), 'page.js', 30000).then(() => true, () => false);
+  if (!running) {
+    html.removeAttribute(ask);
+    preview?.remove();
+    toast(`Bump to Top's quick part isn't running in this tab, so this one is a plain snooze, back at ${formatTime(when)}. Reload the tab to make bumps quick again.`);
+    return;
+  }
+
+  // Gmail usually sends the snooze within a second or two. But sometimes,
+  // mostly in a tab that just opened, it holds it for a minute or more, until
+  // something makes it sync. Its own Refresh button does.
+  const sent = (ms) => waitFor(() => html.getAttribute(done), 'page.js', ms).then(() => true, () => false);
+  let quick = false;
+  for (const ms of [1000, 4000, 10000, 15000]) {
+    quick = await sent(ms);
+    if (quick) break;
+    refresh();
+  }
+  if (!quick) {
+    preview?.remove();
+    toast(`Gmail is slow to send this one, so it may only be back around ${formatTime(when)}. If it keeps happening, report it from Bump to Top's icon: Gmail may have changed.`);
+    // It can still go out late, and then page.js can still make it quick.
+    await sent(90000);
+  }
   html.removeAttribute(ask);
   html.removeAttribute(done);
-  if (!running) {
-    toast(`Bump to Top's quick part isn't running in this tab, so this one is a plain snooze, back at ${formatTime(when)}. Reload the tab to make bumps quick again.`);
-  } else if (!quick) {
-    toast(`Gmail sent this one as a plain snooze, so it's back at ${formatTime(when)}. If it keeps happening, report it from Bump to Top's icon: Gmail may have changed.`);
+  // The real thread should be back by now. If not, stop pretending it is.
+  if (quick) setTimeout(() => preview?.remove(), 15000);
+}
+
+function refresh() {
+  const button = [...document.querySelectorAll('[role="button"][data-tooltip="Refresh"]')].find(isVisible);
+  if (!button) return;
+  click(button);
+  button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, view: window })); // or it stays lit
+}
+
+// ---- Making it look instant ----------------------------------------------
+
+// The inbox rows a Snooze button is for: its own row, or the ticked ones.
+function rowsOf(snooze) {
+  const own = snooze.closest('tr.zA');
+  if (own) return [own];
+  return [...document.querySelectorAll('tr.zA')]
+    .filter((row) => isVisible(row) && row.querySelector('[role="checkbox"][aria-checked="true"]'));
+}
+
+const threadId = (row) => row.querySelector('[data-legacy-thread-id]')?.getAttribute('data-legacy-thread-id');
+
+// Puts a picture of the rows above the inbox's list, and hides the real ones,
+// until Gmail has taken each one away and brought it back. It's only a
+// picture: nothing in it can be clicked. Only on the inbox's first page,
+// because that's where the thread comes back.
+function showPreview(rows) {
+  const startHash = location.hash;
+  if (!/^(#inbox)?$/.test(startHash) || !rows.length || !rows.every(threadId)) return null;
+  const table = rows[0].closest('table');
+  // The block around Gmail's list. The picture goes before all of it: anything
+  // added right next to the table stops Gmail from updating the list.
+  const list = table.closest('.ae4');
+  if (!list) return null;
+  const picture = table.cloneNode(false);
+  const cols = table.querySelector('colgroup');
+  if (cols) picture.append(cols.cloneNode(true));
+  const body = document.createElement('tbody');
+  picture.append(body);
+
+  const waiting = rows.map((row) => {
+    const copy = row.cloneNode(true);
+    copy.classList.remove('x7', 'aqw'); // Gmail's looks for "ticked" and "mouse over it"
+    body.append(copy);
+    return { id: threadId(row), row, copy, left: false };
+  });
+  // Without these, neither Gmail nor this script takes it for real rows.
+  for (const el of [picture, ...picture.querySelectorAll('*')]) {
+    for (const { name } of [...el.attributes]) {
+      if (/^(id|role|tabindex|draggable|js.*|aria-.*|data-.*)$/.test(name)) el.removeAttribute(name);
+    }
   }
+  const box = document.createElement('div');
+  box.className = 'bump-preview';
+  box.setAttribute('aria-hidden', 'true');
+  box.append(picture);
+  // The newest bump goes above the ones still on their way
+  (list.parentElement.querySelector(':scope > .bump-preview') || list).before(box);
+  for (const { row } of waiting) row.setAttribute('data-bump-moving', '');
+
+  let over = false;
+  const remove = () => {
+    over = true;
+    box.remove();
+    for (const { row } of waiting) row.removeAttribute('data-bump-moving');
+  };
+  // Checked before each repaint, so a thread is never seen twice or not at all
+  const check = () => {
+    if (over) return;
+    const listed = new Map([...document.querySelectorAll('tr.zA')].map((row) => [threadId(row), row]));
+    for (const w of [...waiting]) {
+      const now = listed.get(w.id);
+      if (!now) {
+        w.left = true;
+        w.row.removeAttribute('data-bump-moving'); // Gmail may use the row again for another thread
+      } else if (w.left) {
+        w.copy.remove();
+        waiting.splice(waiting.indexOf(w), 1);
+      }
+    }
+    if (!waiting.length || !box.isConnected || location.hash !== startHash) remove();
+    else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+  return { remove };
 }
 
 function snoozeEnd() {

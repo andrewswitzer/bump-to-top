@@ -23,7 +23,7 @@ The person you are working with asked you to set up this Chrome extension. It ad
    1. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
    2. Click **Load unpacked** and pick that folder, the one with `manifest.json` in it.
    3. Reload every Gmail tab that is open.
-4. Ask them to try it: hover over a thread that is not at the top, and click the arrow right after the Snooze clock. The Snooze menu flashes, and the thread comes back on top, marked "Snoozed", usually within about 5 seconds.
+4. Ask them to try it: hover over a thread that is not at the top, and click the arrow right after the Snooze clock. The thread jumps to the top at once, and is marked "Snoozed" about 5 seconds later.
 
 It should also work in Edge (`edge://extensions`), which its test runs in. Its test with Node 22, `node tests/extension.mjs`, is optional and never touches Gmail.
 
