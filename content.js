@@ -137,7 +137,7 @@ async function bump(snooze) {
   } catch (err) {
     html.removeAttribute(ask);
     preview?.remove();
-    toast(`Bump didn't work: ${err.message}.`);
+    toast(`Bump didn't work: ${err.message}.`, true);
     return;
   } finally {
     html.removeAttribute('data-bump-busy');
@@ -164,7 +164,7 @@ async function bump(snooze) {
   }
   if (!quick) {
     preview?.remove();
-    toast(`Gmail is slow to send this one, so it may only be back around ${formatTime(when)}. If it keeps happening, report it from Bump to Top's icon: Gmail may have changed.`);
+    toast(`Gmail is slow to send this one, so it may only be back around ${formatTime(when)}. If it keeps happening, Gmail may have changed.`, true);
     // It can still go out late, and then page.js can still make it quick.
     await sent(90000);
   }
@@ -328,10 +328,21 @@ function waitFor(find, what, timeout = 3000) {
   });
 }
 
-function toast(message) {
+// With `report`, the message ends in a link to a new GitHub issue. Nothing is
+// sent unless the user writes and submits it there.
+function toast(message, report = false) {
   const el = document.createElement('div');
   el.className = 'bump-toast';
   el.textContent = message;
+  if (report) {
+    const link = document.createElement('a');
+    link.textContent = 'Report it on GitHub';
+    link.title = 'Issues are public. Leave out anything private from your email.';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.href = `https://github.com/andrewswitzer/bump-to-top/issues/new?body=${encodeURIComponent(`Bump to Top ${chrome.runtime.getManifest().version}\n\n${message}\n\n(Issues are public. Leave out anything private from your email.)`)}`;
+    el.append(' ', link);
+  }
   document.body.append(el);
   setTimeout(() => el.remove(), 12000);
 }

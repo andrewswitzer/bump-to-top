@@ -52,10 +52,10 @@ If Gmail changes that request and the time can't be found, `page.js` changes not
 
 ## Package for the Chrome Web Store
 
-`git archive --format=zip -o bump-to-top-store.zip HEAD manifest.json content.js content.css page.js report.html report.js icons LICENSE`
+`git archive --format=zip -o bump-to-top-store.zip HEAD manifest.json content.js content.css page.js icons LICENSE`
 
 ## Reporting a problem
 
-Click the extension's icon in Chrome's toolbar, then **Report an issue on GitHub**. Issues are public, so leave out anything private from your email.
+When a bump fails, the message in the bottom left has a link to report it. You can also [open an issue](https://github.com/andrewswitzer/bump-to-top/issues/new) here. Issues are public, so leave out anything private from your email.
 
 I made this with Claude Code for my own use and am sharing it as it is. I may not get to every request.

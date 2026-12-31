@@ -17,7 +17,7 @@ Nothing. No user data is sold, transferred, or used for anything other than bump
 
 ## Reporting a problem
 
-The box behind the extension's icon has a link that opens a new issue on GitHub, with the extension's version filled in. Nothing is sent unless you write and submit the issue yourself. Issues are public, and GitHub's own privacy policy applies there.
+When a bump fails, the message about it has a link that opens a new issue on GitHub, with the extension's version and that message filled in. Nothing is sent unless you write and submit the issue yourself. Issues are public, and GitHub's own privacy policy applies there.
 
 ## Changes and questions
 

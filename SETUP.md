@@ -17,7 +17,7 @@ The person you are working with asked you to set up this Chrome extension. It ad
 
 ## Steps
 
-1. Read `manifest.json`, `content.js`, `page.js` and `report.js`, and tell the person in a few plain sentences what the extension can see and do. It runs only on mail.google.com and sends nothing anywhere. If the code doesn't match that, stop and say so.
+1. Read `manifest.json`, `content.js` and `page.js`, and tell the person in a few plain sentences what the extension can see and do. It runs only on mail.google.com and sends nothing anywhere. If the code doesn't match that, stop and say so.
 2. If this folder is in a downloads or temporary folder, ask where to keep it, and move it there. Suggest a folder named `Bump to Top` in their Documents.
 3. Give them the folder's full path, and these steps:
    1. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
