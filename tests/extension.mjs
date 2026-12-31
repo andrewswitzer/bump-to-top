@@ -16,7 +16,7 @@ const project = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // A copy of the extension that runs on the stand-in page instead of Gmail
 const ext = mkdtempSync(join(tmpdir(), 'bump-copy-'));
-for (const f of ['manifest.json', 'content.js', 'content.css', 'page.js', 'report.html', 'report.js']) copyFileSync(join(project, f), join(ext, f));
+for (const f of ['manifest.json', 'content.js', 'content.css', 'page.js']) copyFileSync(join(project, f), join(ext, f));
 cpSync(join(project, 'icons'), join(ext, 'icons'), { recursive: true });
 writeFileSync(join(ext, 'manifest.json'), readFileSync(join(ext, 'manifest.json'), 'utf8').replaceAll('https://mail.google.com/*', 'http://127.0.0.1:8798/*'));
 const PAGE_PORT = 8798, DEBUG_PORT = 9341;
@@ -172,6 +172,7 @@ try {
   await sleep(26500);
   const e = await toast();
   check(/slow to send/.test(e) && /Gmail may have changed/.test(e), `if Gmail changes its request, it says so: "${e}"`);
+  check(/^https:\/\/github\.com\/andrewswitzer\/bump-to-top\/issues\/new\?body=Bump%20to%20Top%201\./.test(await js(`document.querySelector('.bump-toast a')?.href`)), 'and links to a new issue, with the version filled in');
 
   // F: Gmail holds the snooze until something makes it sync, as it does in a tab that just opened
   await js(`window.format = 'gmail'; window.hold = true; document.querySelectorAll('.bump-toast').forEach(t => t.remove())`);
