@@ -3,4 +3,4 @@
 const version = chrome.runtime.getManifest().version;
 document.getElementById('version').textContent = version;
 document.getElementById('report').href =
-  `https://github.com/eliyahuswitzer/bump-to-top/issues/new?body=${encodeURIComponent(`Bump to Top ${version}\n\n`)}`;
+  `https://github.com/andrewswitzer/bump-to-top/issues/new?body=${encodeURIComponent(`Bump to Top ${version}\n\n`)}`;
