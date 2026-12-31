@@ -1,6 +1,6 @@
 # Privacy policy: Bump to Top
 
-Last updated: December 30, 2026
+Last updated: December 31, 2026
 
 Bump to Top is a Chrome extension that adds a **Bump to top** button to Gmail. It collects nothing, stores nothing, and sends nothing to its developer or to anyone else. It has no server, no analytics, no ads and no account.
 
@@ -21,4 +21,4 @@ The box behind the extension's icon has a link that opens a new issue on GitHub,
 
 ## Changes and questions
 
-Any change to this policy will be posted on this page with a new date. For questions, open an issue at https://github.com/eliyahuswitzer/bump-to-top/issues.
+Any change to this policy will be posted on this page with a new date. For questions, open an issue at https://github.com/andrewswitzer/bump-to-top/issues.
