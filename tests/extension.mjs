@@ -123,6 +123,23 @@ try {
   check(await js(`document.documentElement.getAttribute('data-bump-quick')`) === 'ready', 'page.js runs in the page (data-bump-quick is set)');
   check(await js(`document.querySelectorAll('.bump-btn').length`) === 2, 'content.js put a Bump button after both Snooze buttons (toolbar and row)');
 
+  // Gmail's toolbar in an email that was just opened: Snooze has only a title until the mouse goes over it
+  const fresh = await js(`(async () => {
+    const bar = document.createElement('div');
+    bar.innerHTML = '<div role="button" title="Snooze"></div><div role="button" title="Add to Tasks"></div>';
+    document.body.append(bar);
+    await new Promise(r => setTimeout(r, 200));
+    const before = [...bar.children].map(e => e.title || e.className).join();
+    bar.firstChild.removeAttribute('title');
+    bar.firstChild.setAttribute('data-tooltip', 'Snooze');
+    bar.append(document.createElement('i'));
+    await new Promise(r => setTimeout(r, 200));
+    const after = bar.querySelectorAll('.bump-btn').length;
+    bar.remove();
+    return before + ' / ' + after;
+  })()`);
+  check(fresh === 'Snooze,bump-btn,Add to Tasks / 1', `in an email just opened, the button is there before any mouse over, and only once after (${fresh})`);
+
   // A: a normal bump from the toolbar
   await clickBump(0);
   await waitReceived(1, 10000);
