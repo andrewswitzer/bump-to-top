@@ -33,8 +33,12 @@ function makeIcon() {
 // Two kinds of Snooze button: the toolbar's (with threads ticked, or one
 // open), and the clock among the icons that show when you hover over a row.
 
+// In an email that was just opened, the toolbar's has only a title. Gmail turns
+// it into data-tooltip when the mouse first goes over it.
+const SNOOZE = ['[role="button"][data-tooltip="Snooze"]', '[role="button"][title="Snooze"]', 'li[data-tooltip="Snooze"]'].join();
+
 function addButtons() {
-  for (const snooze of document.querySelectorAll('[role="button"][data-tooltip="Snooze"], li[data-tooltip="Snooze"]')) {
+  for (const snooze of document.querySelectorAll(SNOOZE)) {
     if (snooze.nextElementSibling?.classList.contains('bump-btn')) continue;
     snooze.after(makeButton(snooze.tagName === 'LI'));
   }
@@ -175,7 +179,7 @@ async function bump(snooze) {
 }
 
 function refresh() {
-  const button = [...document.querySelectorAll('[role="button"][data-tooltip="Refresh"]')].find(isVisible);
+  const button = [...document.querySelectorAll('[role="button"][data-tooltip="Refresh"], [role="button"][title="Refresh"]')].find(isVisible);
   if (!button) return;
   click(button);
   button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, view: window })); // or it stays lit
